@@ -40,7 +40,7 @@ let cur = LS.get('wheel', EXAMPLE), sels = LS.get('sels', {});
 let pendingRandom = true, hiddenAt = 0;
 const uid = () => 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const nowISO = () => new Date().toISOString();
-const persist = () => DB.save(cards);
+const persist = () => { LS.set('changedAt', Date.now()); const p = DB.save(cards); Promise.resolve(p).then(() => nudges()); return p; };
 function norm(c) {
   const tags = Array.isArray(c.tags) ? c.tags : String(c.tags || '').split(',');
   const pos = c.pos === '' || c.pos == null || !isFinite(+c.pos) ? null : +c.pos;
@@ -623,7 +623,7 @@ function openSettings() {
   $('#optSound').checked = LS.get('sound', true); $('#optHaptic').checked = LS.get('haptic', true);
   $('#apiKey').value = Claude.key(); $('#apiKey').type = 'password'; $('#keyShow').textContent = 'Show';
   $('#model').value = Claude.model();
-  $('#ioMsg').hidden = true; $('#keyMsg').hidden = true; keyStateUI();
+  $('#ioMsg').hidden = true; $('#keyMsg').hidden = true; keyStateUI(); $('#lastBackup').textContent = lastBackupText();
   $('#clearEx').hidden = !cards.some(c => c.example); $('#restoreEx').hidden = cards.some(c => c.example);
   openSheet(setDlg);
 }
@@ -669,7 +669,57 @@ $('#exportBtn').onclick = () => {
   a.download = `rolodex-backup-${new Date().toISOString().slice(0, 10)}.json`;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  LS.set('lastExport', Date.now()); LS.set('backupSnooze', 0); nudges();
   info(`Exported ${cards.length} cards.`);
+};
+
+// ---- gentle nudges: add to Home Screen, and back up ----------------------------------
+const DAY = 864e5, INSTALL_AFTER = 3, BACKUP_FIRST = 10, BACKUP_EVERY = 30 * DAY;
+let installEvt = null, nudgeKind = '';
+const isInstalled = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; nudges(); });
+window.addEventListener('appinstalled', () => { LS.set('installDone', true); installEvt = null; nudges(); });
+function lastBackupText() {
+  const t = LS.get('lastExport', 0);
+  if (!t) return 'Last backup: never';
+  const d = Math.floor((Date.now() - t) / DAY);
+  return 'Last backup: ' + (d < 1 ? 'today' : d === 1 ? 'yesterday' : d + ' days ago');
+}
+function nudges() {
+  const box = $('#nudge'); if (!box || !cards) return;
+  $('#lastBackup').textContent = lastBackupText();
+  const own = cards.filter(c => !c.example).length, now = Date.now();
+  const last = LS.get('lastExport', 0), changed = LS.get('changedAt', 0);
+  const backupDue = own > 0 && now > LS.get('backupSnooze', 0) &&
+    (last ? now - last > BACKUP_EVERY && changed > last : own >= BACKUP_FIRST);
+  const ios = isIOS();
+  const installDue = own >= INSTALL_AFTER && !isInstalled() && !LS.get('installDone', false) && now > LS.get('installSnooze', 0) &&
+    (ios || installEvt);
+  const text = $('#nudgeText'), go = $('#nudgeGo'), later = $('#nudgeLater');
+  if (backupDue) {
+    nudgeKind = 'backup';
+    text.innerHTML = `<b>Back up your ${own} card${own === 1 ? '' : 's'}</b>`; go.textContent = 'Export'; go.hidden = false; later.textContent = 'Later';
+  } else if (installDue) {
+    nudgeKind = 'install';
+    if (installEvt) { text.innerHTML = '<b>Keep your cards safe.</b> Install Rolodex on your phone so they stay put.'; go.textContent = 'Install'; go.hidden = false; later.textContent = 'Not now'; }
+    else { text.innerHTML = '<b>Add to Home Screen.</b> Tap Share, then Add to Home Screen. Safari can clear saved cards from sites you don&rsquo;t visit for a while; on your Home Screen they&rsquo;re kept.'; go.textContent = 'Done'; go.hidden = false; later.textContent = 'Not now'; }
+  } else nudgeKind = '';
+  box.hidden = !nudgeKind;
+}
+$('#nudgeLater').onclick = () => {
+  if (nudgeKind === 'backup') LS.set('backupSnooze', Date.now() + 7 * DAY);
+  else if (nudgeKind === 'install') LS.set('installSnooze', Date.now() + 14 * DAY);
+  nudges();
+};
+$('#nudgeGo').onclick = async () => {
+  if (nudgeKind === 'backup') { $('#exportBtn').click(); return; }
+  if (nudgeKind !== 'install') return;
+  if (installEvt) {
+    const ev = installEvt; installEvt = null;
+    try { await ev.prompt(); const r = await ev.userChoice; if (r && r.outcome === 'accepted') LS.set('installDone', true); else LS.set('installSnooze', Date.now() + 14 * DAY); } catch (e) { /* ignore */ }
+  } else LS.set('installDone', true);
+  nudges();
 };
 $('#importFile').onchange = async e => {
   const file = e.target.files[0]; e.target.value = ''; if (!file) return;
@@ -725,6 +775,7 @@ applyTheme();
   }
   if (pendingRandom && cards.length) showRandom(); else render();
   document.body.classList.add('ready');
+  nudges();
   resumeHandoff();
 })();
 window.__rolodex = {get cards() { return cards; }, wheel: W, render};   // handy for tests and the console

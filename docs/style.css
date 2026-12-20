@@ -109,6 +109,18 @@ h1{margin:0;font:800 1.32rem/1 var(--font);letter-spacing:-.02em}
   background:color-mix(in oklab,var(--glass) 80%,transparent);border:1px dashed var(--line2)}
 .note button{border:0;border-radius:999px;padding:5px 11px;background:var(--ink);color:var(--sky1);font:800 .72rem var(--font)}
 
+/* gentle nudges: add to Home Screen, back up */
+.nudge{display:flex;align-items:center;gap:10px;margin:2px 14px 6px;padding:8px 8px 8px 14px;border-radius:18px;background:var(--glass2);border:1px solid var(--line2);
+  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);font:500 .78rem/1.35 var(--text);color:var(--ink2)}
+.nudge[hidden]{display:none}
+.nudge p{margin:0;flex:1;min-width:0}
+.nudge p b{color:var(--ink);font-weight:800}
+.nudge-b{display:flex;flex:none;gap:4px;align-items:center}
+.nudge-b button{border:0;border-radius:999px;padding:7px 12px;background:var(--ink);color:var(--sky1);font:800 .74rem var(--font);white-space:nowrap}
+.nudge-b button.quiet{background:none;color:var(--muted);padding:7px 8px}
+.nudge-b button[hidden]{display:none}
+@media (max-width:420px){.nudge{flex-wrap:wrap}.nudge-b{margin-left:auto}}
+
 /* ---------- stage ---------- */
 main{flex:1;min-height:0;position:relative;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;cursor:grab;outline:none}
 main:active{cursor:grabbing}

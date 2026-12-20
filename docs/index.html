@@ -43,6 +43,10 @@
   <div id="wheels" class="wheels" role="tablist" aria-label="Wheels"></div>
   <nav id="tabs" class="tabs" aria-label="Filter tabs"></nav>
   <div id="exampleNote" class="note" hidden><span>These are example cards.</span><button id="clearEx2" type="button">Clear examples</button></div>
+  <div id="nudge" class="nudge" role="region" aria-label="Keep your cards safe" hidden>
+    <p id="nudgeText"></p>
+    <div class="nudge-b"><button id="nudgeGo" type="button" hidden></button><button id="nudgeLater" type="button" class="quiet">Not now</button></div>
+  </div>
 </header>
 
 <main id="stage" aria-label="Card wheel. Drag up or down, or use the mouse wheel or arrow keys, to spin. Tap the front card to open it." tabindex="0">
@@ -171,6 +175,7 @@
     <h3>Your cards</h3>
     <p class="fine">Cards live only in this browser on this device. Nobody else can see them, and clearing your browser data deletes them. Export a backup now and then, or to move to another device.</p>
     <div class="row wrap"><button type="button" class="pill" id="exportBtn">Export backup</button><label class="pill" id="importLbl">Import backup<input type="file" id="importFile" accept=".json,application/json" hidden></label></div>
+    <p class="fine" id="lastBackup">Last backup: never</p>
     <div class="row wrap"><button type="button" class="pill" id="clearEx">Clear examples</button><button type="button" class="pill" id="restoreEx">Restore examples</button></div>
     <p id="ioMsg" class="fine ok" hidden></p>
   </section>
