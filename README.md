@@ -16,12 +16,13 @@ card, so old reading keeps resurfacing.
 
 - **Private by design.** No accounts, no server, no tracking. Your cards live only in your own browser on your
   own device. Nobody else (including whoever hosts the app) can see them.
-- **Fast to capture.** Tap +, type what you remember, save. The next card remembers the book and wheel you were on.
+- **Fast to capture.** Tap +, type what you remember (or tap the mic and say it), save. The next card remembers the book and wheel you were on.
 - **Easy to draw on later.** Search across every wheel, filter by book, shuffle, or let it surprise you on open.
 - **Several wheels.** One per book, one for quotes, one for work: switch at the top. A wheel can keep a book's
   order (give cards a part and a position) with a tab per chapter.
 - **Works offline** and installs to your home screen like an app.
-- **Optional Claude helper** to draft cards from a book or a topic, or to fill in a half-remembered idea.
+- **Optional Claude helper.** Type a book title and get its highlights on a new wheel, in book order. Works with
+  your own claude.ai account (free or paid); no API key needed.
 
 The first time you open it there is an **Example** wheel of public-domain tidbits (Thoreau, Darwin, Franklin,
 Twain, Marcus Aurelius and friends). Tap **Clear examples** when you are ready to start your own.
@@ -34,6 +35,10 @@ Open the hosted copy (for example https://robroth.ca/rolodex/) on your phone.
 - **Android (Chrome):** tap the menu, then **Install app** or **Add to Home screen**.
 
 Then: swipe up and down to spin the wheel, tap the front card to read it, and tap the red **+** to add a card.
+
+**Talk instead of type.** The main text boxes have a mic button: tap it, talk, and tap it again to stop. The words
+appear as you speak. It uses the browser's speech recognition (Safari on iPhone, Chrome on Android and desktop;
+it needs HTTPS). Where the browser can't listen, the button is hidden. Your keyboard's own mic (dictation) key also works everywhere.
 
 ### Back up your cards
 
@@ -49,27 +54,46 @@ Cards already there are skipped, so importing twice does no harm.
 
 ## Claude (optional)
 
-Rolodex can ask [Claude](https://www.anthropic.com/claude) to help:
+Rolodex can ask [Claude](https://www.anthropic.com/claude) to help (the sparkle **Ask** button):
 
-- **Ask Claude** (the sparkle button): "Give me 10 key ideas from *Walden*" or "Tidbits about the history of
-  coffee". Claude writes draft cards; you tick the ones to keep and discard the rest before anything is saved.
-- **Fill in with Claude** (in the new-card form): type a half-remembered idea and Claude tries to find the book
-  and author.
+- **Highlights from a book.** Type (or say) just the title; the author is optional. Claude picks the most memorable
+  ideas, stories and facts (choose 5, 10, 15 or 25), labels each with its chapter or part, and puts them in book
+  order on a new wheel named after the book. Typing "pull the highlights from Sapiens" into **Ask anything** does the same.
+- **What are you after?** (optional) steers it: "the funny bits", "anything about money", or a loose memory like
+  "the part where they cross the river in winter, I think mid-book". For a memory, Claude says which passage it
+  thinks you mean and how sure it is; if unsure it offers a few candidates marked **Guess**.
+- **Ask anything:** "Tidbits about the history of coffee", "Chapter by chapter summary of *Walden*".
 
-To turn it on you need your own **Anthropic API key**:
+Every answer comes back as draft cards. Tick the ones to keep, and nothing is saved until you do.
+
+### With your claude.ai account (no setup)
+
+This is the default, and it works with a free, Pro or Max claude.ai account:
+
+1. Tap **Open Claude**. Claude (the website, or the app if you have it) opens with the request already typed in.
+   The request is also copied to your clipboard, in case the box comes up empty (for example after signing in).
+2. Send it. When Claude answers, tap the copy button under the reply.
+3. Come back to Rolodex and tap **Paste Claude's answer**. If your browser won't share the clipboard, a box
+   appears to paste into by hand.
+
+Other apps can't sign in with a claude.ai subscription, so this copy-and-paste step is how a subscription works here.
+
+### Automatic mode (advanced): one tap with an API key
+
+With an **Anthropic API key**, Ask is one tap (no copy and paste) and **Fill in with Claude** in the new-card form
+works directly. Without a key, Fill in sends you to the Highlights search instead.
 
 1. Go to [console.anthropic.com](https://console.anthropic.com/settings/keys), sign up, add a little credit, and create a key.
-2. In Rolodex, open **Settings**, paste the key under **Claude**, and tap **Save key**.
+2. In Rolodex, open **Settings > Claude > Automatic mode (advanced)**, paste the key, and tap **Save key**.
 
 Good to know:
 
-- **A claude.ai subscription (Pro or Max) does not work here.** Anthropic does not let other apps use a
-  claude.ai subscription; an API key is the only way. API use is pay as you go, usually a few cents a request.
+- API use is pay as you go, usually a few cents a request. It is billed separately from a claude.ai subscription.
 - The key is saved **only in your browser** and is sent **only to api.anthropic.com**, directly from your device.
   Anyone who uses that browser profile could find it, so do not save it on a shared computer. **Remove key** deletes it.
 - The default model is Claude Sonnet 5.5. Settings can switch to Claude Haiku 4.5, which is cheaper and faster.
 - **Claude can be wrong.** Every card it writes is saved as an idea in its own words (never as a verbatim
-  quote) and carries a small **From Claude, unverified** badge. Once you have checked it, add a **Citation**
+  quote) and carries a small **From Claude, unverified** badge. Claude's confidence notes go in the card's unverified notes. Once you have checked it, add a **Citation**
   (page, URL or edition), which shows a green **Cited** badge, or tick **I checked this**.
 
 ## Host your own copy
@@ -101,13 +125,14 @@ docs/
   index.html        markup, dialogs, icon sprite
   style.css         the whole look: theme tokens, the toy Rolodex, cards, sheets (light + dark)
   wheel.js          RolodexWheel: 3D layout, spring physics, squash and stretch, input
-  app.js            data (IndexedDB, localStorage fallback), wheels and tabs, forms, import/export, settings
-  claude.js         the optional Anthropic API calls (direct from the browser)
+  app.js            data (IndexedDB, localStorage fallback), wheels and tabs, forms, mic dictation, Ask/handoff, settings
+  claude.js         the Claude prompts, used by both paths: the claude.ai handoff (claude.ai/new?q=, paste back)
+                    and the optional direct Anthropic API calls; tolerant JSON extraction from pasted replies
   examples.js       first-run example cards
   sw.js             offline cache (bump V when files change)
   manifest.webmanifest, icons/, fonts/ (Nunito and Fraunces, SIL Open Font License)
 tools/
-  e2e.mjs           headless Chromium test (Claude is mocked; needs playwright-core)
+  e2e.mjs           headless Chromium test (Claude API, clipboard, window.open and speech are stubbed; needs playwright-core)
   make-icons.mjs    renders icons/icon.svg to the PNG icons
 ```
 

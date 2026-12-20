@@ -1,5 +1,5 @@
 // Offline shell. Bump V when you change any file so phones pick up the new version.
-const V = 'rolodex-public-v1';
+const V = 'rolodex-public-v2';
 const SHELL = ['./', 'index.html', 'style.css', 'wheel.js', 'app.js', 'claude.js', 'examples.js', 'manifest.webmanifest',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
   'fonts/nunito.woff2', 'fonts/fraunces.woff2', 'fonts/fraunces-italic.woff2'];

@@ -27,7 +27,11 @@
   <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
   <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-sort" viewBox="0 0 24 24"><path d="M7 4v16M4 17l3 3 3-3M14 6h6M14 12h4.5M14 18h3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-  <symbol id="i-cite" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="m9.5 14 2 2 4-4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="8.5" y="2.8" width="7" height="12" rx="3.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-paste" viewBox="0 0 24 24"><path d="M9 4H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><rect x="9" y="2.5" width="6" height="3.5" rx="1.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 10v6.5M9 13.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5v-13ZM20 5.5c0-.8-.7-1.5-1.5-1.5H13v16h5.5c.8 0 1.5-.7 1.5-1.5v-13Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-cite"viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="m9.5 14 2 2 4-4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 </svg>
 
 <header class="top">
@@ -80,7 +84,8 @@
   <div class="grab" aria-hidden="true"></div>
   <div class="shead"><h2 id="ft">New card</h2><button type="button" class="pill ghost small" id="fillBtn"><svg class="ic"><use href="#i-spark"/></svg>Fill in with Claude</button></div>
   <div class="seg" role="radiogroup"><label><input type="radio" name="kind" value="quote" checked><span>Quote</span></label><label><input type="radio" name="kind" value="idea"><span>Idea</span></label></div>
-  <label id="l-text"><b>Quote</b><textarea name="text" rows="4" required placeholder="Type it as you remember it"></textarea></label>
+  <label id="l-text"><b>Quote</b><textarea name="text" data-mic rows="4" required placeholder="Type it as you remember it"></textarea></label>
+  <p id="micNote" class="fine micnote">Tip: your keyboard&rsquo;s mic key lets you talk instead of type.</p>
   <div id="fillMsg" class="fillmsg" hidden></div>
   <label id="l-author"><b>Said by</b><input name="author" autocapitalize="words"></label>
   <label><b>Source</b><input name="source" placeholder="Book, talk, article..."></label>
@@ -104,26 +109,50 @@
 <dialog id="ask" class="sheet">
   <div class="grab" aria-hidden="true"></div>
   <div class="shead"><h2><svg class="ic spark"><use href="#i-spark"/></svg>Ask Claude</h2><button type="button" class="iconbtn" id="askClose" aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
-  <div id="askNoKey" class="callout" hidden>
-    <p>Claude needs your own Anthropic API key. It stays in this browser.</p>
-    <button type="button" class="pill primary" id="askToSettings">Add a key in Settings</button>
-  </div>
   <div id="askForm">
-    <div class="presets" id="presets">
-      <button type="button" data-p="Give me 10 key ideas from the book ">Key ideas from a book</button>
-      <button type="button" data-p="Give me 8 surprising, well-established tidbits about ">Tidbits about a topic</button>
-      <button type="button" data-p="Summarise the main argument of each chapter of ">Chapter by chapter</button>
+    <div class="seg" id="askMode" role="radiogroup" aria-label="What kind of request"><label><input type="radio" name="askMode" value="book" checked><span>Highlights from a book</span></label><label><input type="radio" name="askMode" value="ask"><span>Ask anything</span></label></div>
+    <div id="bookForm" class="askpane">
+      <label><b>Book</b><input id="hlTitle" data-mic autocapitalize="words" enterkeyhint="go" placeholder="e.g. Sapiens"></label>
+      <label><b>Author <span class="opt">optional</span></b><input id="hlAuthor" autocapitalize="words" placeholder="Claude can work it out"></label>
+      <label><b>What are you after? <span class="opt">optional</span></b><textarea id="hlWant" data-mic rows="3" placeholder="Blank for the best bits. Or &ldquo;the funny parts&rdquo;, &ldquo;anything on money&rdquo;, &ldquo;the bit where they cross the river&rdquo;"></textarea></label>
+      <div class="howmany"><b>How many</b><div class="seg four" id="hlN"><label><input type="radio" name="hlN" value="5"><span>5</span></label><label><input type="radio" name="hlN" value="10"><span>10</span></label><label><input type="radio" name="hlN" value="15" checked><span>15</span></label><label><input type="radio" name="hlN" value="25"><span>25</span></label></div></div>
+      <p class="fine">Claude picks the most memorable ideas, stories and facts and puts them in book order, on a new wheel named after the book. Describe a half-remembered part and Claude tries to find it.</p>
     </div>
-    <label><b>What would you like cards about?</b><textarea id="askQ" rows="3" placeholder="e.g. Give me 10 key ideas from Walden by Henry David Thoreau"></textarea></label>
-    <label><b>Put them on wheel</b><input id="askWheel" list="wheellist" autocapitalize="words" placeholder="Leave blank for a new wheel named after the book"></label>
-    <div class="row"><span class="fine grow">Drafts only. You choose what to keep.</span><button type="button" class="pill primary" id="askGo"><svg class="ic"><use href="#i-spark"/></svg>Ask</button></div>
+    <div id="anyForm" class="askpane" hidden>
+      <div class="presets" id="presets">
+        <button type="button" data-p="Pull the highlights from ">Highlights from&hellip;</button>
+        <button type="button" data-p="Give me 8 surprising, well-established tidbits about ">Tidbits about a topic</button>
+        <button type="button" data-p="Summarise the main argument of each chapter of ">Chapter by chapter</button>
+      </div>
+      <label><b>What would you like cards about?</b><textarea id="askQ" data-mic rows="3" placeholder="e.g. Pull the highlights from Sapiens"></textarea></label>
+    </div>
+    <div class="askgo"><button type="button" class="pill primary big" id="askGo"><svg class="ic"><use href="#i-spark"/></svg><span id="askGoL">Open Claude</span></button></div>
+    <p class="fine center" id="askHow"></p>
+    <div class="row center"><button type="button" class="link" id="askAlt" hidden>Use the Claude app instead</button><button type="button" class="link" id="askPasteLink">Already have Claude&rsquo;s answer? Paste it</button></div>
   </div>
   <div id="askBusy" class="busy" hidden><div class="shimmer"></div><div class="shimmer"></div><div class="shimmer"></div><p class="fine">Claude is writing draft cards...</p></div>
+  <div id="handoff" hidden>
+    <div class="hocard">
+      <p class="hotitle" id="hoTitle"></p>
+      <ol class="steps">
+        <li><b>Send it in Claude.</b> <span id="hoStep1">Claude opened with your request filled in. It is on your clipboard too, in case the box is empty.</span></li>
+        <li><b>Copy Claude&rsquo;s whole answer.</b> Use the copy button under the reply.</li>
+        <li><b>Come back here</b> and tap Paste.</li>
+      </ol>
+    </div>
+    <button type="button" class="pill primary big wide" id="pasteBtn"><svg class="ic"><use href="#i-paste"/></svg>Paste Claude&rsquo;s answer</button>
+    <div id="pasteBox" hidden>
+      <label><b id="pasteLbl">Paste Claude&rsquo;s answer here</b><textarea id="pasteTA" rows="5" placeholder="Long-press, then Paste"></textarea></label>
+      <div class="row"><span class="grow"></span><button type="button" class="pill primary" id="pasteUse">Use this answer</button></div>
+    </div>
+    <div class="row center wrap2"><button type="button" class="link" id="hoReopen"><svg class="ic"><use href="#i-out"/></svg>Open Claude again</button><button type="button" class="link" id="hoCopy">Copy the request</button><button type="button" class="link" id="hoHand">Paste by hand</button><button type="button" class="link muted" id="hoBack">Start over</button></div>
+  </div>
   <div id="askErr" class="err" hidden></div>
   <div id="drafts" hidden>
     <div class="dhead"><b id="dcount"></b><button type="button" class="link" id="dall">Keep all</button><button type="button" class="link" id="dnone">Discard all</button></div>
-    <p class="fine">From Claude, unverified. Each saved card keeps a badge until you add a citation or tick that you checked it.</p>
+    <p class="fine">From Claude, unverified, and in Claude&rsquo;s own words (not quotes). Each saved card keeps a badge until you add a citation or tick that you checked it.</p>
     <div id="dlist" class="dlist"></div>
+    <label class="dwheel"><b>Save to wheel</b><input id="dWheel" list="wheellist" autocapitalize="words"></label>
     <div class="row"><button type="button" class="pill" id="dback">Back</button><span class="grow"></span><button type="button" class="pill primary" id="dsave">Save</button></div>
   </div>
 </dialog>
@@ -146,14 +175,16 @@
     <p id="ioMsg" class="fine ok" hidden></p>
   </section>
   <section>
-    <h3>Claude (optional)</h3>
-    <p class="fine">To draft cards with Claude, paste an Anthropic API key. Get one at <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a> (pay as you go; a few cents per request).</p>
-    <p class="fine">A claude.ai Pro or Max subscription cannot be used by other apps, so an API key is the only way.</p>
-    <p class="fine">The key is saved only in this browser and sent only to api.anthropic.com, straight from your device. Anyone using this browser profile could read it, so do not save it on a shared computer. You can remove it any time.</p>
-    <label><b>API key</b><span class="keyrow"><input id="apiKey" type="password" placeholder="sk-ant-..." autocomplete="off" spellcheck="false"><button type="button" class="pill small" id="keyShow">Show</button></span></label>
-    <label><b>Model</b><select id="model"><option value="claude-sonnet-5-5">Claude Sonnet 5.5 (best)</option><option value="claude-haiku-4-5-20251001">Claude Haiku 4.5 (cheaper, faster)</option></select></label>
-    <div class="row"><button type="button" class="pill danger" id="keyForget">Remove key</button><span class="grow"></span><button type="button" class="pill primary" id="keySave">Save key</button></div>
-    <p id="keyMsg" class="fine ok" hidden></p>
+    <h3>Claude</h3>
+    <div class="callout soft"><p class="fine"><b>Works with your claude.ai account</b> (free, Pro or Max). Nothing to set up. Ask opens Claude with your request ready; you send it, copy the answer, and paste it back here.</p></div>
+    <details class="more adv" id="advKey"><summary>Automatic mode (advanced) <span id="keyState" class="keystate"></span></summary>
+      <p class="fine">With an Anthropic API key, Ask becomes one tap: no copying back and forth, and Fill in with Claude works too. A claude.ai subscription cannot be used this way (that is Anthropic&rsquo;s rule for other apps). API use is pay as you go, a few cents a request. Get a key at <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a>.</p>
+      <p class="fine">The key is saved only in this browser and sent only to api.anthropic.com, straight from your device. Anyone using this browser profile could read it, so do not save it on a shared computer. You can remove it any time.</p>
+      <label><b>API key</b><span class="keyrow"><input id="apiKey" type="password" placeholder="sk-ant-..." autocomplete="off" spellcheck="false"><button type="button" class="pill small" id="keyShow">Show</button></span></label>
+      <label><b>Model</b><select id="model"><option value="claude-sonnet-5-5">Claude Sonnet 5.5 (best)</option><option value="claude-haiku-4-5-20251001">Claude Haiku 4.5 (cheaper, faster)</option></select></label>
+      <div class="row"><button type="button" class="pill danger" id="keyForget">Remove key</button><span class="grow"></span><button type="button" class="pill primary" id="keySave">Save key</button></div>
+      <p id="keyMsg" class="fine ok" hidden></p>
+    </details>
   </section>
   <p class="fine about">Rolodex is open source (MIT). No accounts, no tracking, no server.</p>
 </dialog>

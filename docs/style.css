@@ -380,6 +380,76 @@ dialog.viewer[open]{animation:flipIn .62s cubic-bezier(.25,1.3,.4,1);transform-o
 .dsrc{font:600 .76rem var(--font);color:#6a5f85;margin-top:4px}
 .dnote{font-size:.74rem;color:#8d84a6;margin-top:4px;font-style:italic}
 
+.dguess{color:#b5600a;background:rgba(255,159,67,.18);border-radius:999px;padding:1px 7px;text-transform:uppercase;letter-spacing:.08em}
+.dwheel{margin:0 0 12px}
+
+/* ask: two modes, highlights form, the big button */
+#askForm .seg span{font-size:.86rem}
+.askpane{display:flex;flex-direction:column;gap:12px}
+.opt{font-weight:600;color:var(--muted);margin-left:4px;text-transform:none}
+.howmany{display:flex;align-items:center;gap:12px}
+.howmany>b{font:700 .74rem var(--font);color:var(--ink2);letter-spacing:.02em;white-space:nowrap}
+.howmany .seg{flex:1}
+.seg.four span{padding:7px 4px;font-variant-numeric:tabular-nums}
+.askgo{display:flex;justify-content:center;margin-top:2px}
+.pill.big{height:52px;padding:0 26px;font-size:1.02rem}
+.pill.big .ic{width:20px;height:20px}
+.pill.wide{width:100%}
+.center{justify-content:center;text-align:center}
+.fine.center{margin:0 6px}
+.row.center{flex-wrap:wrap;gap:2px 6px}
+.link .ic{width:15px;height:15px;vertical-align:-2px;margin-right:3px}
+.link.muted{color:var(--muted)}
+.wrap2{margin-top:10px}
+
+/* handing over to the Claude app, then pasting back */
+.hocard{padding:16px 16px 6px;border-radius:22px;margin-bottom:14px;background:color-mix(in oklab,var(--ai) 9%,transparent);border:1px solid color-mix(in oklab,var(--ai) 18%,transparent)}
+.hotitle{margin:0 0 12px;font:800 1.02rem/1.3 var(--font);color:color-mix(in oklab,var(--ai) 70%,var(--ink));overflow-wrap:anywhere}
+.steps{list-style:none;margin:0;padding:0;counter-reset:s}
+.steps li{counter-increment:s;position:relative;padding:0 0 12px 38px;font:500 .9rem/1.45 var(--text);color:var(--ink2)}
+.steps li b{color:var(--ink);font-weight:800}
+.steps li::before{content:counter(s);position:absolute;left:0;top:-1px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;
+  font:800 .8rem var(--font);color:#fff;background:linear-gradient(180deg,color-mix(in oklab,var(--ai) 75%,#fff),var(--ai));box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 4px 10px -4px var(--ai)}
+.steps li:not(:last-child)::after{content:"";position:absolute;left:12px;top:28px;bottom:2px;width:2px;border-radius:2px;background:color-mix(in oklab,var(--ai) 22%,transparent)}
+#pasteBox{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+#pasteTA{font:14px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace}
+
+/* settings: the subscription path first, the key tucked away */
+.callout.soft{padding:12px 14px;border-radius:18px}
+.callout.soft .fine{margin:0}
+.callout.soft b{color:var(--ink)}
+.adv{margin-top:10px}
+.adv[open]{gap:10px}
+.adv>label{margin:0}
+.keystate{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;font:800 .66rem var(--font);text-transform:uppercase;letter-spacing:.08em;
+  background:color-mix(in oklab,var(--ink) 8%,transparent);color:var(--muted);vertical-align:1px}
+.keystate.on{background:color-mix(in oklab,var(--ok) 16%,transparent);color:var(--ok)}
+
+/* mic: talk instead of type */
+.micwrap{position:relative;display:block}
+.micwrap.hasmic>input{padding-right:52px!important}
+.micwrap.hasmic>textarea{padding-right:52px!important}
+.mic{position:absolute;right:14px;bottom:12px;width:36px;height:36px;border-radius:50%;padding:0;display:grid;place-items:center;
+  border:1px solid var(--line2);background:var(--glass2);color:var(--ink2);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 3px 8px -4px rgba(40,20,70,.4);transition:transform .25s cubic-bezier(.3,1.6,.5,1),background .25s,color .25s,border-color .25s}
+.micwrap:not(.ta) .mic{bottom:auto;top:50%;right:7px;width:34px;height:34px;margin-top:-17px}
+.mic:active{transform:scale(.88)}
+.mic .ic{width:18px;height:18px}
+.mic .bars{display:none;align-items:center;gap:2.5px;height:16px}
+.mic .bars i{display:block;width:3px;height:100%;border-radius:2px;background:currentColor;transform-origin:50% 50%;animation:bars 0.9s ease-in-out infinite}
+.mic .bars i:nth-child(2){animation-delay:-.3s}.mic .bars i:nth-child(3){animation-delay:-.6s}.mic .bars i:nth-child(4){animation-delay:-.15s}
+@keyframes bars{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}
+.mic.rec{color:#fff;border-color:transparent;
+  background:radial-gradient(circle at 34% 26%,var(--b-hi),var(--b) 50%,var(--b-dk));box-shadow:inset 0 1.5px 1px rgba(255,255,255,.5),0 6px 14px -6px rgba(230,60,50,.7)}
+.mic.rec .ic{display:none}.mic.rec .bars{display:flex}
+.mic.rec::before,.mic.rec::after{content:"";position:absolute;inset:-1px;border-radius:50%;border:2px solid var(--b);pointer-events:none;animation:ring 1.6s cubic-bezier(.2,.6,.4,1) infinite}
+.mic.rec::after{animation-delay:-.8s}
+@keyframes ring{from{transform:scale(1);opacity:.6}to{transform:scale(1.9);opacity:0}}
+.micwrap.recording>input,.micwrap.recording>textarea{border-color:color-mix(in oklab,var(--b) 65%,transparent)!important;animation:listen 1.6s ease-in-out infinite}
+@keyframes listen{0%,100%{box-shadow:0 0 0 3px color-mix(in oklab,var(--b) 12%,transparent)}50%{box-shadow:0 0 0 6px color-mix(in oklab,var(--b) 22%,transparent)}}
+.micnote{margin:-6px 2px 0;font-size:.76rem;color:var(--muted);transition:color .2s}
+.micnote.live{color:var(--b-md);font-weight:700}
+
 /* ---------- toast ---------- */
 .toast{position:fixed;left:50%;bottom:calc(104px + env(safe-area-inset-bottom));translate:-50% 0;z-index:50;padding:10px 16px;border-radius:999px;background:var(--ink);color:var(--sky1);
   font:700 .86rem var(--font);box-shadow:0 12px 30px -10px rgba(20,10,40,.6);pointer-events:none;white-space:nowrap}

@@ -221,6 +221,7 @@ function showRandom(fromButton) {
 // ---- dialogs (sheets) with a springy entrance and exit ---------------------------
 function openSheet(d) { d.classList.remove('closing'); if (!d.open) d.showModal(); }
 function closeSheet(d) {
+  stopMic();
   if (!d.open) return;
   if (reduce()) { d.close(); return; }
   d.classList.add('closing');
@@ -235,6 +236,63 @@ function toast(msg) {
   const t = $('#toast'); t.textContent = msg; t.hidden = false;
   t.classList.remove('show'); void t.offsetWidth; t.classList.add('show');
   clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 2600);
+}
+
+// ---- talk instead of type: a mic on the main text fields (Web Speech API) -----------------
+// Hidden where the browser has no speech recognition; the keyboard's own dictation key works everywhere.
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, recEl = null;
+document.querySelectorAll('[data-mic]').forEach(el => {
+  const wrap = document.createElement('span');
+  wrap.className = 'micwrap' + (el.tagName === 'TEXTAREA' ? ' ta' : '');
+  el.parentNode.insertBefore(wrap, el); wrap.appendChild(el);
+  if (!SR) return;
+  wrap.classList.add('hasmic');
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'mic'; b.setAttribute('aria-label', 'Talk instead of typing'); b.setAttribute('aria-pressed', 'false');
+  b.innerHTML = '<svg class="ic"><use href="#i-mic"/></svg><span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>';
+  b.onclick = e => { e.preventDefault(); toggleMic(el); };
+  wrap.appendChild(b);
+});
+if (SR) $('#micNote').textContent = 'Tap the mic to talk instead of type (tap again to stop). Your keyboard’s mic key works too.';
+function micUI(el, on) {
+  const wrap = el.closest('.micwrap'), b = wrap && wrap.querySelector('.mic'); if (!b) return;
+  wrap.classList.toggle('recording', on); b.classList.toggle('rec', on);
+  b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', on ? 'Stop listening' : 'Talk instead of typing');
+  if (on) { el.dataset.ph = el.placeholder; el.placeholder = 'Listening…'; } else if (el.dataset.ph != null) { el.placeholder = el.dataset.ph; delete el.dataset.ph; }
+  if (el === f.text) {
+    $('#micNote').classList.toggle('live', on);
+    $('#micNote').textContent = on ? 'Listening. Tap the mic again when you are done.' : 'Tap the mic to talk instead of type (tap again to stop). Your keyboard’s mic key works too.';
+  }
+}
+function stopMic() {
+  if (!rec) return;
+  const r = rec, el = recEl; rec = recEl = null;
+  try { r.stop(); } catch (e) { /* already stopped */ }
+  micUI(el, false);
+}
+function toggleMic(el) {
+  if (rec) { const same = recEl === el; stopMic(); if (same) return; }
+  const r = new SR();
+  r.lang = navigator.language || 'en-US'; r.interimResults = true; r.continuous = el.tagName === 'TEXTAREA'; r.maxAlternatives = 1;
+  const v = el.value, base = v && !/\s$/.test(v) ? v + ' ' : v;
+  r.onresult = e => {
+    let said = '';
+    for (let i = 0; i < e.results.length; i++) said += e.results[i][0].transcript;
+    said = said.replace(/\s+/g, ' ').trim();
+    if (!base.trim() && said) said = said[0].toUpperCase() + said.slice(1);
+    el.value = base + said;
+    el.dispatchEvent(new Event('input', {bubbles: true}));
+    if (el.tagName === 'TEXTAREA') el.scrollTop = el.scrollHeight;
+  };
+  r.onerror = e => {
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') toast('Microphone is off for this site. Use your keyboard’s mic key instead.');
+    else if (e.error === 'network') toast('Dictation needs a connection. Your keyboard’s mic key may work offline.');
+    else if (e.error !== 'no-speech' && e.error !== 'aborted') toast('Dictation stopped');
+  };
+  r.onend = () => { if (rec === r) { rec = recEl = null; micUI(el, false); } };
+  try { r.start(); } catch (e) { toast('Could not start the microphone'); return; }
+  rec = r; recEl = el; micUI(el, true); click(false);
 }
 
 // ---- reading a card -----------------------------------------------------------------
@@ -356,9 +414,14 @@ f.onsubmit = async e => {
 // Fill in a half-remembered card with Claude
 $('#fillBtn').onclick = async () => {
   const msg = $('#fillMsg');
-  if (!Claude.key()) { msg.hidden = false; msg.className = 'fillmsg err'; msg.innerHTML = 'Add your Anthropic API key in Settings first. <button type="button" class="link" data-go="settings">Open Settings</button>'; return; }
   const card = {kind: f.kind.value, text: f.text.value.trim(), author: f.author.value.trim(), source: f.source.value.trim(), details: f.details.value.trim()};
   if (!card.text && !card.source) { msg.hidden = false; msg.className = 'fillmsg'; msg.textContent = 'Type what you remember first, even a few words.'; return; }
+  if (!Claude.key()) {                  // no key: the same "find the part I remember" path as Highlights, via the Claude app
+    const m = card.source.match(/^(.*?)(?:,\s*by\s+(.+))?$/i) || [];
+    closeSheet(dlg);
+    setTimeout(() => openAsk({title: (m[1] || '').trim(), author: card.author || (m[2] || '').trim(), want: card.text || card.details, n: 5}), reduce() ? 0 : 200);
+    return;
+  }
   const b = $('#fillBtn'); b.disabled = true; b.classList.add('working');
   msg.hidden = false; msg.className = 'fillmsg'; msg.textContent = 'Asking Claude...';
   try {
@@ -379,50 +442,148 @@ document.addEventListener('click', e => {
 });
 
 // ---- Ask Claude for draft cards -------------------------------------------------------
+// Two ways in: with an API key it is one tap (Automatic mode); without one, the request opens in the person's own
+// Claude (claude.ai or the app) and they paste the answer back. Both land on the same keep/discard review.
 const ask = $('#ask'); let draftList = [];
+const HANDOFF_TTL = 3 * 3600 * 1000;
+const pendingHandoff = () => { const h = LS.get('handoff', null); return h && Date.now() - h.at < HANDOFF_TTL ? h : null; };
 function askState(s) {
-  const hasKey = !!Claude.key();
-  $('#askNoKey').hidden = hasKey;
-  $('#askForm').hidden = !hasKey || s !== 'form';
+  $('#askForm').hidden = s !== 'form';
   $('#askBusy').hidden = s !== 'busy';
+  $('#handoff').hidden = s !== 'handoff';
   $('#drafts').hidden = s !== 'drafts';
-  if (s !== 'busy') $('#askErr').hidden = true;
+  $('#askErr').hidden = true;
+  if (s === 'form') askModeUI();
+  if (s !== 'handoff') { $('#pasteBox').hidden = true; $('#pasteTA').value = ''; }
 }
-function openAsk() {
-  askState('form');
-  $('#askWheel').value = '';             // blank: Claude names a wheel (usually the book)
+function askErr(msg) { const el = $('#askErr'); el.hidden = false; el.textContent = msg; }
+function askModeUI() {
+  const book = ask.querySelector('[name=askMode]:checked').value === 'book', key = !!Claude.key();
+  $('#bookForm').hidden = !book; $('#anyForm').hidden = book;
+  $('#askGoL').textContent = key ? (book ? 'Find highlights' : 'Make cards') : 'Open Claude';
+  $('#askHow').innerHTML = key
+    ? 'Automatic mode: Claude writes draft cards right here. You choose what to keep.'
+    : 'Uses your own claude.ai account, free or paid. Claude opens with the request ready; send it, copy the answer, then paste it back here. Drafts only: you choose what to keep.';
+  $('#askAlt').hidden = !key;
+}
+ask.querySelector('#askMode').onchange = e => { LS.set('askMode', e.target.value); askModeUI(); };
+function openAsk(preset) {
+  ask.querySelectorAll('[name=askMode]').forEach(r => r.checked = r.value === (preset ? 'book' : LS.get('askMode', 'book')));
+  if (preset) {
+    $('#hlTitle').value = preset.title || ''; $('#hlAuthor').value = preset.author || ''; $('#hlWant').value = preset.want || '';
+    if (preset.n) ask.querySelectorAll('[name=hlN]').forEach(r => r.checked = +r.value === preset.n);
+  }
+  const h = pendingHandoff();
+  if (h && !preset) { hoShow(h); askState('handoff'); } else askState('form');
   $('#wheellist').innerHTML = wheelNames().map(w => `<option value="${esc(w)}">`).join('');
   openSheet(ask);
 }
-$('#askBtn').onclick = openAsk;
+$('#askBtn').onclick = () => openAsk();
 $('#askClose').onclick = () => closeSheet(ask);
-$('#askToSettings').onclick = () => { ask.close(); openSettings(); };
 $('#presets').onclick = e => {
   const b = e.target.closest('[data-p]'); if (!b) return;
   const q = $('#askQ'); q.value = b.dataset.p; q.focus(); q.setSelectionRange(q.value.length, q.value.length);
 };
-$('#askGo').onclick = async () => {
-  const q = $('#askQ').value.trim();
-  if (!q) { $('#askQ').focus(); return; }
-  askState('busy');
-  try {
-    const r = await Claude.drafts(q);
-    draftList = r.cards.map(c => Object.assign(c, {keep: true}));
-    if (!$('#askWheel').value.trim()) $('#askWheel').value = r.wheel || 'From Claude';
-    drawDrafts(); askState('drafts');
-  } catch (err) {
-    askState('form'); const el = $('#askErr'); el.hidden = false; el.textContent = err.message;
+$('#hlTitle').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('#askGo').click(); } });
+// What the form is asking for: {kind:'hl', title, author, want, n} or {kind:'ask', q}
+function askRequest() {
+  if (ask.querySelector('[name=askMode]:checked').value === 'book') {
+    const title = $('#hlTitle').value.trim(), want = $('#hlWant').value.trim();
+    if (!title && !want) { $('#hlTitle').focus(); askErr('Type a book title (or describe the part you remember).'); return null; }
+    return {kind: 'hl', title, author: $('#hlAuthor').value.trim(), want, n: +(ask.querySelector('[name=hlN]:checked') || {}).value || 15};
   }
+  const q = $('#askQ').value.trim();
+  if (!q) { $('#askQ').focus(); return null; }
+  const h = Claude.parseHighlightsAsk(q);                   // "pull the highlights from Sapiens" -> the highlights request
+  return h ? {kind: 'hl', title: h.title, author: h.author, want: '', n: h.n || 15} : {kind: 'ask', q};
+}
+const reqTitle = r => r.kind === 'hl' ? (r.title ? (r.want ? `${r.title}: “${r.want}”` : `Highlights from ${r.title}`) : `Finding “${r.want}”`) : r.q;
+$('#askGo').onclick = () => {
+  const req = askRequest(); if (!req) return;
+  if (Claude.key()) runAuto(req); else handoff(req);
 };
+$('#askAlt').onclick = () => { const req = askRequest(); if (req) handoff(req); };
+$('#askPasteLink').onclick = () => { hoShow({req: null}); askState('handoff'); $('#pasteBtn').focus(); };
+async function runAuto(req) {
+  askState('busy');
+  try { showDrafts(req.kind === 'hl' ? await Claude.highlights(req) : await Claude.drafts(req.q), req); }
+  catch (err) { askState('form'); askErr(err.message); }
+}
+
+// ---- no key: hand the request to the person's own Claude, then read the answer back ----
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); return true; } catch (e) { /* fall back */ }
+  try {
+    const ta = document.createElement('textarea'); ta.value = t; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;opacity:0;top:0';
+    document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok;
+  } catch (e) { return false; }
+}
+function openClaude(req) {
+  const text = Claude.handoffText(req), url = Claude.handoffURL(text);
+  copyText(text);                                       // in case the prefill does not take
+  const w = window.open(url, '_blank');
+  if (w) { try { w.opener = null; } catch (e) { /* cross-origin already */ } }
+  else location.href = url;                             // pop-up blocked: go there in this tab (the request waits for us)
+  return url;
+}
+function hoShow(h) {
+  $('#hoTitle').textContent = h.req ? reqTitle(h.req) : 'Paste Claude’s answer';
+  $('#hoStep1').textContent = h.req ? 'Claude opened with your request filled in. It is on your clipboard too, in case the box is empty.'
+    : 'Ask Claude for cards in JSON (or reopen the request from here).';
+  ask.querySelectorAll('.steps li')[0].hidden = !h.req;
+  $('#hoReopen').hidden = $('#hoCopy').hidden = !h.req;
+}
+function handoff(req) {
+  LS.set('handoff', {req, at: Date.now()});
+  openClaude(req);
+  hoShow({req}); askState('handoff');
+}
+$('#hoReopen').onclick = () => { const h = pendingHandoff(); if (h && h.req) openClaude(h.req); };
+$('#hoCopy').onclick = async () => { const h = pendingHandoff(); if (h && h.req) toast(await copyText(Claude.handoffText(h.req)) ? 'Request copied. Paste it into Claude.' : 'Could not copy'); };
+$('#hoBack').onclick = () => { LS.set('handoff', null); askState('form'); };
+$('#hoHand').onclick = () => showPasteBox();
+function showPasteBox(why) {
+  $('#pasteBox').hidden = false;
+  $('#pasteLbl').textContent = why || 'Paste Claude’s answer here';
+  setTimeout(() => $('#pasteTA').focus(), 50);
+}
+function usePasted(t) {
+  const h = pendingHandoff();
+  try {
+    const r = Claude.fromReply(t);
+    LS.set('handoff', null);
+    showDrafts(r, h && h.req || {kind: 'ask'});
+  } catch (err) { askErr(err.message); if ($('#pasteBox').hidden) showPasteBox('Or paste it here by hand'); }
+}
+$('#pasteBtn').onclick = async () => {
+  $('#askErr').hidden = true;
+  let t = null;
+  try { if (navigator.clipboard && navigator.clipboard.readText) t = await navigator.clipboard.readText(); } catch (e) { t = null; }
+  if (t == null) { showPasteBox('Your browser kept the clipboard private. Paste Claude’s answer here:'); return; }
+  usePasted(t);
+};
+$('#pasteUse').onclick = () => usePasted($('#pasteTA').value);
+$('#pasteTA').addEventListener('paste', () => setTimeout(() => { if ($('#pasteTA').value.trim()) usePasted($('#pasteTA').value); }, 0));
+
+// ---- review drafts ----
+function showDrafts(r, req) {
+  draftList = r.cards.map((c, i) => Object.assign(c, {keep: !c.guess || r.cards.length === 1, i}));
+  if (draftList.some(d => d.pos != null)) draftList.sort((a, b) => posOf(a) - posOf(b) || a.i - b.i);   // book order
+  const named = req && req.kind === 'hl' ? r.wheel || req.title : r.wheel;
+  const w = named || 'From Claude';
+  $('#dWheel').value = wheelNames().find(x => x.toLowerCase() === w.toLowerCase()) || w;
+  drawDrafts(); askState('drafts');
+  ask.scrollTop = 0;
+}
 function drawDrafts() {
   const k = draftList.filter(d => d.keep).length;
-  $('#dcount').textContent = `${draftList.length} drafts`;
+  $('#dcount').textContent = `${draftList.length} draft${draftList.length === 1 ? '' : 's'}`;
   $('#dsave').textContent = k ? `Save ${k} card${k === 1 ? '' : 's'}` : 'Save';
   $('#dsave').disabled = !k;
   $('#dlist').innerHTML = draftList.map((d, i) => `<div class="draft${d.keep ? ' keep' : ''}" data-i="${i}">
     <button type="button" class="dk" aria-pressed="${d.keep}" aria-label="${d.keep ? 'Keep' : 'Discard'}"><svg class="ic"><use href="#i-${d.keep ? 'check' : 'x'}"/></svg></button>
-    <div class="dbody"><div class="dmeta"><span class="dtab">${esc(d.tab || label(d))}</span>${d.part ? `<span>${esc(d.part)}</span>` : ''}</div>
-    <div class="dtext">${esc(d.text)}</div>${d.source || d.author ? `<div class="dsrc">${esc([d.author, d.source].filter(Boolean).join(' · '))}</div>` : ''}
+    <div class="dbody"><div class="dmeta">${d.guess ? '<span class="dguess">Guess</span>' : ''}<span class="dtab">${esc(d.tab || label(d))}</span>${d.part ? `<span>${esc(d.part)}</span>` : ''}</div>
+    <div class="dtext">${esc(d.text)}</div>${d.source || d.author ? `<div class="dsrc">${esc([d.source && d.author && d.source.includes(d.author) ? '' : d.author, d.source].filter(Boolean).join(' · '))}</div>` : ''}
     ${d.notes ? `<div class="dnote">${esc(d.notes)}</div>` : ''}</div></div>`).join('');
 }
 $('#dlist').onclick = e => {
@@ -433,20 +594,21 @@ $('#dall').onclick = () => { draftList.forEach(d => d.keep = true); drawDrafts()
 $('#dnone').onclick = () => { draftList.forEach(d => d.keep = false); drawDrafts(); };
 $('#dback').onclick = () => askState('form');
 $('#dsave').onclick = async () => {
-  const wheel = $('#askWheel').value.trim() || 'From Claude';
+  const wheel = $('#dWheel').value.trim() || 'From Claude';
   const same = wheelNames().find(w => w.toLowerCase() === wheel.toLowerCase()) || wheel;
   const t0 = Date.now();
   const add = draftList.filter(d => d.keep).map((d, i) => norm({
     kind: 'idea',                       // never a verbatim quote unless the user marks it so
     text: d.text, author: d.kind === 'quote' ? '' : d.author, source: d.source, details: [d.kind === 'quote' && d.author ? 'Attributed to ' + d.author + '.' : '', d.details].filter(Boolean).join(' '),
-    tab: d.tab, tags: d.tags, part: d.part, pos: d.pos, inferred: d.notes ? 'Claude: ' + d.notes : '',
+    tab: d.tab, tags: d.tags, part: d.part, pos: d.pos,
+    inferred: [d.guess ? 'Claude’s guess at the passage you described.' : '', d.notes ? 'Claude: ' + d.notes : ''].filter(Boolean).join('\n'),
     wheel: same, claude: true, added: new Date(t0 + i).toISOString()
   }));
   if (!add.length) return;
   cards = cards.concat(add); await persist();
   closeSheet(ask); cur = same; sels[cur] = 'all'; query = ''; $('#q').value = ''; saveSel();
   render(add[0].id); toast(`${add.length} card${add.length === 1 ? '' : 's'} added from Claude`);
-  $('#askQ').value = '';
+  for (const id of ['#askQ', '#hlTitle', '#hlAuthor', '#hlWant']) $(id).value = '';
 };
 
 // ---- settings -----------------------------------------------------------------------------
@@ -461,7 +623,7 @@ function openSettings() {
   $('#optSound').checked = LS.get('sound', true); $('#optHaptic').checked = LS.get('haptic', true);
   $('#apiKey').value = Claude.key(); $('#apiKey').type = 'password'; $('#keyShow').textContent = 'Show';
   $('#model').value = Claude.model();
-  $('#ioMsg').hidden = true; $('#keyMsg').hidden = true;
+  $('#ioMsg').hidden = true; $('#keyMsg').hidden = true; keyStateUI();
   $('#clearEx').hidden = !cards.some(c => c.example); $('#restoreEx').hidden = cards.some(c => c.example);
   openSheet(setDlg);
 }
@@ -476,10 +638,15 @@ $('#keySave').onclick = () => {
   if (k && !/^sk-ant-/.test(k) && !confirm('That does not look like an Anthropic key (they start with sk-ant-). Save anyway?')) return;
   if (k) localStorage.setItem('rolodex.apiKey', k); else localStorage.removeItem('rolodex.apiKey');
   localStorage.setItem('rolodex.model', $('#model').value);
-  info(k ? 'Key saved in this browser.' : 'Key removed.', '#keyMsg');
+  info(k ? 'Key saved. Ask is now one tap.' : 'Key removed.', '#keyMsg'); keyStateUI();
 };
 $('#model').onchange = e => localStorage.setItem('rolodex.model', e.target.value);
-$('#keyForget').onclick = () => { localStorage.removeItem('rolodex.apiKey'); $('#apiKey').value = ''; info('Key removed from this browser.', '#keyMsg'); };
+$('#keyForget').onclick = () => { localStorage.removeItem('rolodex.apiKey'); $('#apiKey').value = ''; info('Key removed from this browser.', '#keyMsg'); keyStateUI(); };
+function keyStateUI() {
+  const on = !!Claude.key();
+  $('#keyState').textContent = on ? 'On' : 'Off'; $('#keyState').classList.toggle('on', on);
+  if (on) $('#advKey').open = true;
+}
 function info(m, where) { const el = $(where || '#ioMsg'); el.textContent = m; el.hidden = false; toast(m); }
 
 async function clearExamples() {
@@ -532,12 +699,18 @@ function hideHint() {
 }
 $('#stage').addEventListener('pointerdown', () => setTimeout(hideHint, 400));
 $('[data-act="add"]').onclick = () => openForm();
-$('[data-act="ask"]').onclick = openAsk;
+$('[data-act="ask"]').onclick = () => openAsk();
+// back from Claude with an answer to paste: reopen right where we left off
+function resumeHandoff() {
+  if (pendingHandoff() && !document.querySelector('dialog[open]')) { openAsk(); return true; }
+  return false;
+}
 
 // ---- start ----------------------------------------------------------------------------------
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { hiddenAt = Date.now(); return; }
+  if (document.hidden) { hiddenAt = Date.now(); stopMic(); return; }
+  if (resumeHandoff()) return;
   if (hiddenAt && Date.now() - hiddenAt > AWAY) showRandom();
 });
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => W.redraw());
@@ -552,6 +725,7 @@ applyTheme();
   }
   if (pendingRandom && cards.length) showRandom(); else render();
   document.body.classList.add('ready');
+  resumeHandoff();
 })();
 window.__rolodex = {get cards() { return cards; }, wheel: W, render};   // handy for tests and the console
 })();
