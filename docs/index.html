@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Rolodex</title>
+<meta name="description" content="Keep quotes and ideas on index cards on a spinning Rolodex. Private: everything stays in your browser.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#fbe9df" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#120f24" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Rolodex">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/icon-192.png" sizes="192x192">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="m16 16 4 4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><path d="M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.5-2-3.4-2.3.9a7.6 7.6 0 0 0-2.6-1.5L14.1 2.6h-4.2l-.4 2.4a7.6 7.6 0 0 0-2.6 1.5l-2.3-.9-2 3.4 2 1.5a7.6 7.6 0 0 0 0 3l-2 1.5 2 3.4 2.3-.9a7.6 7.6 0 0 0 2.6 1.5l.4 2.4h4.2l.4-2.4a7.6 7.6 0 0 0 2.6-1.5l2.3.9 2-3.4-2-1.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M3 7h3.5c5 0 6 10 11 10H21M3 17h3.5c1.8 0 3-1.3 4-3M13.5 10c1-1.7 2.2-3 4-3H21M18 4l3 3-3 3M18 14l3 3-3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 2.5c.6 4.6 2.9 6.9 7.5 7.5-4.6.6-6.9 2.9-7.5 7.5-.6-4.6-2.9-6.9-7.5-7.5 4.6-.6 6.9-2.9 7.5-7.5Z" fill="currentColor"/><path d="M19 15.5c.3 2 1.3 3 3.3 3.3-2 .3-3 1.3-3.3 3.3-.3-2-1.3-3-3.3-3.3 2-.3 3-1.3 3.3-3.3Z" fill="currentColor" opacity=".7"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-sort" viewBox="0 0 24 24"><path d="M7 4v16M4 17l3 3 3-3M14 6h6M14 12h4.5M14 18h3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-cite" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="m9.5 14 2 2 4-4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+
+<header class="top">
+  <div class="bar">
+    <div class="brand"><span class="logo" aria-hidden="true"></span><h1>Rolodex</h1></div>
+    <label class="search"><svg class="ic"><use href="#i-search"/></svg><input id="q" type="search" placeholder="Search all wheels" autocomplete="off" enterkeyhint="search" aria-label="Search all wheels"></label>
+    <button id="settingsBtn" class="iconbtn" aria-label="Settings"><svg class="ic"><use href="#i-gear"/></svg></button>
+  </div>
+  <div id="wheels" class="wheels" role="tablist" aria-label="Wheels"></div>
+  <nav id="tabs" class="tabs" aria-label="Filter tabs"></nav>
+  <div id="exampleNote" class="note" hidden><span>These are example cards.</span><button id="clearEx2" type="button">Clear examples</button></div>
+</header>
+
+<main id="stage" aria-label="Card wheel. Drag up or down, or use the mouse wheel or arrow keys, to spin. Tap the front card to open it." tabindex="0">
+  <div class="backdrop" aria-hidden="true"></div>
+  <div class="floor" aria-hidden="true"></div>
+  <div id="rig" class="rig">
+    <div class="frame" aria-hidden="true">
+      <div class="arm l"></div><div class="arm r"></div>
+      <div class="base"><i class="base-top"></i><i class="base-gloss"></i></div>
+      <div class="drum"><i></i></div>
+      <div class="knob l"><i></i></div><div class="knob r"><i></i></div>
+    </div>
+    <div id="wheel" class="wheel"></div>
+  </div>
+  <div id="empty" class="empty" hidden>
+    <p class="empty-t">Your wheel is empty</p>
+    <p class="empty-s">Add a quote or an idea you want to keep.</p>
+    <div class="empty-b"><button type="button" class="pill primary" data-act="add"><svg class="ic"><use href="#i-plus"/></svg>Add a card</button><button type="button" class="pill" data-act="ask"><svg class="ic"><use href="#i-spark"/></svg>Ask Claude</button></div>
+  </div>
+  <div id="hint" class="hint" hidden><span class="hint-hand" aria-hidden="true"></span>Swipe to spin. Tap the front card to open it.</div>
+</main>
+
+<footer class="dock">
+  <button id="sort" class="dockbtn" title="Order of cards"><svg class="ic"><use href="#i-sort"/></svg><span id="sortL">A&ndash;Z</span></button>
+  <button id="shuffle" class="dockbtn" title="Random card"><svg class="ic"><use href="#i-shuffle"/></svg><span>Shuffle</span></button>
+  <button id="add" class="fab" aria-label="Add card"><svg class="ic"><use href="#i-plus"/></svg></button>
+  <button id="askBtn" class="dockbtn" title="Ask Claude"><svg class="ic"><use href="#i-spark"/></svg><span>Ask</span></button>
+  <div id="pos" class="dockpos" aria-live="polite"></div>
+</footer>
+
+<!-- reading a card -->
+<dialog id="view" class="sheet viewer">
+  <div id="vcard"></div>
+  <div class="row"><button type="button" class="pill" id="vshare" hidden><svg class="ic"><use href="#i-share"/></svg>Share</button><span class="grow"></span><button type="button" class="pill" id="vclose" autofocus>Close</button><button type="button" id="vedit" class="pill primary"><svg class="ic"><use href="#i-edit"/></svg>Edit</button></div>
+</dialog>
+
+<!-- add / edit -->
+<dialog id="dlg" class="sheet"><form id="f" method="dialog" autocomplete="off">
+  <div class="grab" aria-hidden="true"></div>
+  <div class="shead"><h2 id="ft">New card</h2><button type="button" class="pill ghost small" id="fillBtn"><svg class="ic"><use href="#i-spark"/></svg>Fill in with Claude</button></div>
+  <div class="seg" role="radiogroup"><label><input type="radio" name="kind" value="quote" checked><span>Quote</span></label><label><input type="radio" name="kind" value="idea"><span>Idea</span></label></div>
+  <label id="l-text"><b>Quote</b><textarea name="text" rows="4" required placeholder="Type it as you remember it"></textarea></label>
+  <div id="fillMsg" class="fillmsg" hidden></div>
+  <label id="l-author"><b>Said by</b><input name="author" autocapitalize="words"></label>
+  <label><b>Source</b><input name="source" placeholder="Book, talk, article..."></label>
+  <label id="l-details"><b>Details</b><textarea name="details" rows="3" placeholder="Anything else worth keeping"></textarea></label>
+  <label><b>Citation</b><input name="citation" placeholder="Page, URL or edition you checked"></label>
+  <div class="two"><label><b>Tab label</b><input name="tab" maxlength="28"></label><label><b>Wheel</b><input name="wheel" list="wheellist" autocapitalize="words"></label></div>
+  <datalist id="wheellist"></datalist>
+  <label><b>Tags</b><input name="tags" list="taglist" autocapitalize="none" placeholder="comma, separated"></label>
+  <datalist id="taglist"></datalist>
+  <div id="chips" class="chips"></div>
+  <details class="more"><summary>More: book order and notes</summary>
+    <div class="two"><label><b>Part / chapter</b><input name="part"></label><label><b>Position</b><input name="pos" type="number" step="any" inputmode="decimal" placeholder="#"></label></div>
+    <p class="fine">Give cards a position and the wheel keeps them in book order, with a tab per part.</p>
+    <label><b>Notes (unverified bits)</b><textarea name="inferred" rows="2"></textarea></label>
+  </details>
+  <label id="l-checked" class="check" hidden><input type="checkbox" name="checked"><span>I checked this against the source (removes the "From Claude" badge)</span></label>
+  <div class="row"><button type="button" id="del" class="pill danger" hidden>Delete</button><span class="grow"></span><button type="button" class="pill" id="cancel">Cancel</button><button type="submit" class="pill primary">Save</button></div>
+</form></dialog>
+
+<!-- ask claude -->
+<dialog id="ask" class="sheet">
+  <div class="grab" aria-hidden="true"></div>
+  <div class="shead"><h2><svg class="ic spark"><use href="#i-spark"/></svg>Ask Claude</h2><button type="button" class="iconbtn" id="askClose" aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div id="askNoKey" class="callout" hidden>
+    <p>Claude needs your own Anthropic API key. It stays in this browser.</p>
+    <button type="button" class="pill primary" id="askToSettings">Add a key in Settings</button>
+  </div>
+  <div id="askForm">
+    <div class="presets" id="presets">
+      <button type="button" data-p="Give me 10 key ideas from the book ">Key ideas from a book</button>
+      <button type="button" data-p="Give me 8 surprising, well-established tidbits about ">Tidbits about a topic</button>
+      <button type="button" data-p="Summarise the main argument of each chapter of ">Chapter by chapter</button>
+    </div>
+    <label><b>What would you like cards about?</b><textarea id="askQ" rows="3" placeholder="e.g. Give me 10 key ideas from Walden by Henry David Thoreau"></textarea></label>
+    <label><b>Put them on wheel</b><input id="askWheel" list="wheellist" autocapitalize="words" placeholder="Leave blank for a new wheel named after the book"></label>
+    <div class="row"><span class="fine grow">Drafts only. You choose what to keep.</span><button type="button" class="pill primary" id="askGo"><svg class="ic"><use href="#i-spark"/></svg>Ask</button></div>
+  </div>
+  <div id="askBusy" class="busy" hidden><div class="shimmer"></div><div class="shimmer"></div><div class="shimmer"></div><p class="fine">Claude is writing draft cards...</p></div>
+  <div id="askErr" class="err" hidden></div>
+  <div id="drafts" hidden>
+    <div class="dhead"><b id="dcount"></b><button type="button" class="link" id="dall">Keep all</button><button type="button" class="link" id="dnone">Discard all</button></div>
+    <p class="fine">From Claude, unverified. Each saved card keeps a badge until you add a citation or tick that you checked it.</p>
+    <div id="dlist" class="dlist"></div>
+    <div class="row"><button type="button" class="pill" id="dback">Back</button><span class="grow"></span><button type="button" class="pill primary" id="dsave">Save</button></div>
+  </div>
+</dialog>
+
+<!-- settings -->
+<dialog id="settings" class="sheet">
+  <div class="grab" aria-hidden="true"></div>
+  <div class="shead"><h2>Settings</h2><button type="button" class="iconbtn" id="setClose" aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <section>
+    <h3>Look and feel</h3>
+    <div class="seg three" id="themeSeg"><label><input type="radio" name="theme" value="auto"><span>Auto</span></label><label><input type="radio" name="theme" value="light"><span>Light</span></label><label><input type="radio" name="theme" value="dark"><span>Dark</span></label></div>
+    <label class="check"><input type="checkbox" id="optSound"><span>Click sound when the wheel snaps</span></label>
+    <label class="check"><input type="checkbox" id="optHaptic"><span>Vibrate on snap (phones that support it)</span></label>
+  </section>
+  <section>
+    <h3>Your cards</h3>
+    <p class="fine">Cards live only in this browser on this device. Nobody else can see them, and clearing your browser data deletes them. Export a backup now and then, or to move to another device.</p>
+    <div class="row wrap"><button type="button" class="pill" id="exportBtn">Export backup</button><label class="pill" id="importLbl">Import backup<input type="file" id="importFile" accept=".json,application/json" hidden></label></div>
+    <div class="row wrap"><button type="button" class="pill" id="clearEx">Clear examples</button><button type="button" class="pill" id="restoreEx">Restore examples</button></div>
+    <p id="ioMsg" class="fine ok" hidden></p>
+  </section>
+  <section>
+    <h3>Claude (optional)</h3>
+    <p class="fine">To draft cards with Claude, paste an Anthropic API key. Get one at <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a> (pay as you go; a few cents per request).</p>
+    <p class="fine">A claude.ai Pro or Max subscription cannot be used by other apps, so an API key is the only way.</p>
+    <p class="fine">The key is saved only in this browser and sent only to api.anthropic.com, straight from your device. Anyone using this browser profile could read it, so do not save it on a shared computer. You can remove it any time.</p>
+    <label><b>API key</b><span class="keyrow"><input id="apiKey" type="password" placeholder="sk-ant-..." autocomplete="off" spellcheck="false"><button type="button" class="pill small" id="keyShow">Show</button></span></label>
+    <label><b>Model</b><select id="model"><option value="claude-sonnet-5-5">Claude Sonnet 5.5 (best)</option><option value="claude-haiku-4-5-20251001">Claude Haiku 4.5 (cheaper, faster)</option></select></label>
+    <div class="row"><button type="button" class="pill danger" id="keyForget">Remove key</button><span class="grow"></span><button type="button" class="pill primary" id="keySave">Save key</button></div>
+    <p id="keyMsg" class="fine ok" hidden></p>
+  </section>
+  <p class="fine about">Rolodex is open source (MIT). No accounts, no tracking, no server.</p>
+</dialog>
+
+<div id="toast" class="toast" role="status" hidden></div>
+<label id="hapticLbl" aria-hidden="true" style="position:fixed;left:-99px;top:0;opacity:0;pointer-events:none"><input type="checkbox" switch id="hapticSw" tabindex="-1"></label>
+<input type="file" id="importFile2" hidden>
+<script src="examples.js"></script>
+<script src="wheel.js"></script>
+<script src="claude.js"></script>
+<script src="app.js"></script>
+</body></html>
