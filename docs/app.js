@@ -674,7 +674,7 @@ $('#exportBtn').onclick = () => {
 };
 
 // ---- gentle nudges: add to Home Screen, and back up ----------------------------------
-const DAY = 864e5, INSTALL_AFTER = 3, BACKUP_FIRST = 10, BACKUP_EVERY = 30 * DAY;
+const DAY = 864e5, BACKUP_FIRST = 10, BACKUP_EVERY = 30 * DAY;
 let installEvt = null, nudgeKind = '';
 const isInstalled = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -694,7 +694,7 @@ function nudges() {
   const backupDue = own > 0 && now > LS.get('backupSnooze', 0) &&
     (last ? now - last > BACKUP_EVERY && changed > last : own >= BACKUP_FIRST);
   const ios = isIOS();
-  const installDue = own >= INSTALL_AFTER && !isInstalled() && !LS.get('installDone', false) && now > LS.get('installSnooze', 0) &&
+  const installDue = !isInstalled() && !LS.get('installDone', false) && now > LS.get('installSnooze', 0) &&
     (ios || installEvt);
   const text = $('#nudgeText'), go = $('#nudgeGo'), later = $('#nudgeLater');
   if (backupDue) {
